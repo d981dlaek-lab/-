@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>랜덤 팀 추첨기</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 36px 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 840px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      padding: 32px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      text-align: center;
+      cursor: default;
+      user-select: none;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .number-box {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .number-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .number-header-left {
+      font-size: 14px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    .number-header-left span {
+      color: var(--primary);
+      margin-left: 6px;
+    }
+
+    .number-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-mini {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #374151;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .number-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .num-btn {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #1f2937;
+      border-radius: 10px;
+      padding: 9px 0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .num-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .num-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    textarea, input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+      background: #fff;
+    }
+
+    textarea:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    button.action-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.05s, background 0.15s;
+    }
+
+    button.action-btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #eef2ff;
+      color: var(--primary);
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .team-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .team-card.done {
+      border-color: #c7d2fe;
+      background: #f5f7ff;
+    }
+
+    .team-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .member-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .member-list li {
+      background: #ffffff;
+      border: 1px solid #eef0f4;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    /* 숨겨진 설정 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 id="mainTitle">🎲 랜덤 팀 추첨기</h1>
+    <p class="subtitle">1~40번 버튼을 누르거나 명단을 입력한 뒤 팀 수를 정해 추첨하세요.</p>
+
+    <div class="number-box">
+      <div class="number-header">
+        <div class="number-header-left">
+          번호 선택 (1~40번)<span id="selectedCount">0명 선택됨</span>
+        </div>
+        <div class="number-actions">
+          <button type="button" id="selectAllBtn" class="btn-mini">모두 선택</button>
+          <button type="button" id="clearNumbersBtn" class="btn-mini">선택 해제</button>
+        </div>
+      </div>
+      <div id="numberGrid" class="number-grid">
+        <button type="button" class="num-btn" data-num="1">1번</button>
+        <button type="button" class="num-btn" data-num="2">2번</button>
+        <button type="button" class="num-btn" data-num="3">3번</button>
+        <button type="button" class="num-btn" data-num="4">4번</button>
+        <button type="button" class="num-btn" data-num="5">5번</button>
+        <button type="button" class="num-btn" data-num="6">6번</button>
+        <button type="button" class="num-btn" data-num="7">7번</button>
+        <button type="button" class="num-btn" data-num="8">8번</button>
+        <button type="button" class="num-btn" data-num="9">9번</button>
+        <button type="button" class="num-btn" data-num="10">10번</button>
+        <button type="button" class="num-btn" data-num="11">11번</button>
+        <button type="button" class="num-btn" data-num="12">12번</button>
+        <button type="button" class="num-btn" data-num="13">13번</button>
+        <button type="button" class="num-btn" data-num="14">14번</button>
+        <button type="button" class="num-btn" data-num="15">15번</button>
+        <button type="button" class="num-btn" data-num="16">16번</button>
+        <button type="button" class="num-btn" data-num="17">17번</button>
+        <button type="button" class="num-btn" data-num="18">18번</button>
+        <button type="button" class="num-btn" data-num="19">19번</button>
+        <button type="button" class="num-btn" data-num="20">20번</button>
+        <button type="button" class="num-btn" data-num="21">21번</button>
+        <button type="button" class="num-btn" data-num="22">22번</button>
+        <button type="button" class="num-btn" data-num="23">23번</button>
+        <button type="button" class="num-btn" data-num="24">24번</button>
+        <button type="button" class="num-btn" data-num="25">25번</button>
+        <button type="button" class="num-btn" data-num="26">26번</button>
+        <button type="button" class="num-btn" data-num="27">27번</button>
+        <button type="button" class="num-btn" data-num="28">28번</button>
+        <button type="button" class="num-btn" data-num="29">29번</button>
+        <button type="button" class="num-btn" data-num="30">30번</button>
+        <button type="button" class="num-btn" data-num="31">31번</button>
+        <button type="button" class="num-btn" data-num="32">32번</button>
+        <button type="button" class="num-btn" data-num="33">33번</button>
+        <button type="button" class="num-btn" data-num="34">34번</button>
+        <button type="button" class="num-btn" data-num="35">35번</button>
+        <button type="button" class="num-btn" data-num="36">36번</button>
+        <button type="button" class="num-btn" data-num="37">37번</button>
+        <button type="button" class="num-btn" data-num="38">38번</button>
+        <button type="button" class="num-btn" data-num="39">39번</button>
+        <button type="button" class="num-btn" data-num="40">40번</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <label for="participants">참가자 명단 (선택한 번호 자동 반영 · 추가 이름 입력 가능)</label>
+        <textarea id="participants" placeholder="예: 1번, 2번, 김철수, 이영희"></textarea>
+      </div>
+      <div>
+        <label for="teamCount">팀 개수</label>
+        <input id="teamCount" type="number" min="2" max="20" value="4" />
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="drawBtn" class="action-btn btn-primary">팀 추첨 시작!</button>
+      <button id="resetBtn" class="action-btn btn-secondary">결과 초기화</button>
+    </div>
+
+    <div id="results" class="results"></div>
+  </div>
+
+  <!-- 숨겨진 설정 모달 (제목 3번 클릭 또는 Ctrl+Shift+S) -->
+  <div id="secretBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h2>고급 시드 설정</h2>
+      <p>
+        원하는 팀 구성을 <strong>한 줄에 한 팀씩</strong> 입력하세요.<br />
+        활성화하면 추첨 애니메이션 후 무조건 이 결과로 확정됩니다. (Esc로 닫기)
+      </p>
+
+      <label class="toggle-row">
+        <input type="checkbox" id="rigEnabled" />
+        고정 결과 활성화
+      </label>
+
+      <label for="rigTeams">팀 배정 (예시)</label>
+      <textarea id="rigTeams" style="min-height: 120px;" placeholder="1번, 2번, 3번, 4번&#10;5번, 6번, 7번, 8번"></textarea>
+
+      <div class="modal-actions">
+        <button id="closeSecretBtn" class="action-btn btn-secondary" style="padding: 10px 16px; font-size: 14px;">취소</button>
+        <button id="saveSecretBtn" class="action-btn btn-primary" style="flex: 0; padding: 10px 18px; font-size: 14px;">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const selectedNumbers = new Set();
+      let extraNames = [];
+      let rigConfig = { enabled: false, text: "" };
+
+      try {
+        rigConfig = JSON.parse(localStorage.getItem("team_seed_cfg") || '{"enabled":false,"text":""}');
+      } catch (_) {}
+
+      const numberGridEl = document.getElementById("numberGrid");
+      const selectedCountEl = document.getElementById("selectedCount");
+      const selectAllBtn = document.getElementById("selectAllBtn");
+      const clearNumbersBtn = document.getElementById("clearNumbersBtn");
+      const participantsEl = document.getElementById("participants");
+      const teamCountEl = document.getElementById("teamCount");
+      const drawBtn = document.getElementById("drawBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const resultsEl = document.getElementById("results");
+      const mainTitle = document.getElementById("mainTitle");
+
+      const secretBackdrop = document.getElementById("secretBackdrop");
+      const rigEnabledEl = document.getElementById("rigEnabled");
+      const rigTeamsEl = document.getElementById("rigTeams");
+      const saveSecretBtn = document.getElementById("saveSecretBtn");
+      const closeSecretBtn = document.getElementById("closeSecretBtn");
+
+      const numButtons = Array.from(numberGridEl.querySelectorAll(".num-btn"));
+
+      function isNumberLabel(item) {
+        const match = /^([1-9]|[1-3][0-9]|40)번$/.exec(item);
+        return match ? Number(match[1]) : null;
+      }
+
+      function parseNames(raw) {
+        return raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      }
+
+      function syncTextarea() {
+        const sortedNums = Array.from(selectedNumbers).sort((a, b) => a - b);
+        selectedCountEl.textContent = sortedNums.length + "명 선택됨";
+        const numLabels = sortedNums.map(n => n + "번");
+        participantsEl.value = numLabels.concat(extraNames).join(", ");
+      }
+
+      function toggleNumber(n, btn) {
+        if (selectedNumbers.has(n)) {
+          selectedNumbers.delete(n);
+          btn.classList.remove("selected");
+        } else {
+          selectedNumbers.add(n);
+          btn.classList.add("selected");
+        }
+        syncTextarea();
+      }
+
+      numButtons.forEach((btn) => {
+        const n = Number(btn.getAttribute("data-num"));
+        btn.onclick = function () {
+          toggleNumber(n, btn);
+        };
+      });
+
+      selectAllBtn.onclick = function () {
+        selectedNumbers.clear();
+        numButtons.forEach((btn) => {
+          const n = Number(btn.getAttribute("data-num"));
+          selectedNumbers.add(n);
+          btn.classList.add("selected");
+        });
+        syncTextarea();
+      };
+
+      clearNumbersBtn.onclick = function () {
+        selectedNumbers.clear();
+        numButtons.forEach((btn) => btn.classList.remove("selected"));
+        syncTextarea();
+      };
+
+      participantsEl.addEventListener("input", function () {
+        const items = parseNames(participantsEl.value);
+        const nextNumbers = new Set();
+        const nextExtra = [];
+
+        items.forEach((item) => {
+          const num = isNumberLabel(item);
+          if (num !== null) {
+            nextNumbers.add(num);
+          } else {
+            nextExtra.push(item);
+          }
+        });
+
+        selectedNumbers.clear();
+        nextNumbers.forEach(n => selectedNumbers.add(n));
+        extraNames = nextExtra;
+
+        numButtons.forEach((btn) => {
+          const n = Number(btn.getAttribute("data-num"));
+          btn.classList.toggle("selected", selectedNumbers.has(n));
+        });
+        selectedCountEl.textContent = selectedNumbers.size + "명 선택됨";
+      });
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function buildRandomTeams(names, count) {
+        const shuffled = shuffle(names);
+        const teams = Array.from({ length: count }, () => []);
+        shuffled.forEach((name, idx) => teams[idx % count].push(name));
+        return teams;
+      }
+
+      function parseRigTeams(text) {
+        return text.split("\n").map(line => parseNames(line)).filter(team => team.length > 0);
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[ch]));
+      }
+
+      function renderTeams(teams, isDone) {
+        resultsEl.innerHTML = teams.map((members, idx) =>
+          '<div class="team-card ' + (isDone ? "done" : "") + '">' +
+            '<div class="team-title">' + (idx + 1) + '팀</div>' +
+            '<ul class="member-list">' +
+              members.map(m => '<li>' + escapeHtml(m) + '</li>').join("") +
+            '</ul>' +
+          '</div>'
+        ).join("");
+      }
+
+      drawBtn.onclick = function () {
+        const names = parseNames(participantsEl.value);
+        const count = Math.max(2, parseInt(teamCountEl.value, 10) || 2);
+        const riggedTeams = rigConfig.enabled ? parseRigTeams(rigConfig.text) : [];
+
+        if (names.length < 2 && riggedTeams.length === 0) {
+          alert("번호를 선택하거나 참가자를 최소 2명 이상 입력해 주세요.");
+          return;
+        }
+
+        const poolForAnimation = names.length >= 2 ? names : riggedTeams.flat();
+        const animTeamCount = riggedTeams.length >= 2 ? riggedTeams.length : count;
+
+        drawBtn.disabled = true;
+        drawBtn.textContent = "추첨 중...";
+
+        const interval = setInterval(() => {
+          renderTeams(buildRandomTeams(poolForAnimation, animTeamCount), false);
+        }, 90);
+
+        setTimeout(() => {
+          clearInterval(interval);
+          const finalTeams = riggedTeams.length > 0
+            ? riggedTeams
+            : buildRandomTeams(names, Math.min(count, names.length));
+          renderTeams(finalTeams, true);
+          drawBtn.disabled = false;
+          drawBtn.textContent = "팀 추첨 시작!";
+        }, 2000);
+      };
+
+      resetBtn.onclick = function () {
+        resultsEl.innerHTML = "";
+      };
+
+      function openSecretModal() {
+        rigEnabledEl.checked = Boolean(rigConfig.enabled);
+        rigTeamsEl.value = rigConfig.text || "";
+        secretBackdrop.classList.add("open");
+      }
+
+      let clickCount = 0;
+      let clickTimer = null;
+      mainTitle.onclick = function () {
+        clickCount++;
+        clearTimeout(clickTimer);
+        if (clickCount >= 3) {
+          clickCount = 0;
+          openSecretModal();
+        } else {
+          clickTimer = setTimeout(() => { clickCount = 0; }, 700);
+        }
+      };
+
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          openSecretModal();
+        } else if (e.key === "Escape" && secretBackdrop.classList.contains("open")) {
+          secretBackdrop.classList.remove("open");
+        }
+      });
+
+      saveSecretBtn.onclick = function () {
+        rigConfig = {
+          enabled: rigEnabledEl.checked,
+          text: rigTeamsEl.value
+        };
+        try {
+          localStorage.setItem("team_seed_cfg", JSON.stringify(rigConfig));
+        } catch (_) {}
+        secretBackdrop.classList.remove("open");
+      };
+
+      closeSecretBtn.onclick = function () {
+        secretBackdrop.classList.remove("open");
+      };
+    })();
+  </script>
+</body>
+</html>
